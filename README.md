@@ -1,14 +1,30 @@
-# Auto Lunge
+![Auto Lunge](banner.png)
 
-A client-side Starling / Sunrise mod (Minecraft Java 26.3). It jabs your Lunge spear on the same tick as switching from a faster item, so the spear recharges quickly, then swaps back.
+# ⚔️ Auto Lunge 0.1.0  
+A client-side mod for Starling that does the **lunge swap** for you.
 
-## Use
+**What it does**  
+Press attack/break and it switches to your Lunge spear, jabs, and swaps straight back to your item, skipping most of the spear's cooldown.
 
-- Hold **R** to keep lunging, or run `/lunge`.
-- The attack button does lunge swaps (on by default). `/lungeattack` toggles this.
-- Keep a Lunge spear and at least one non-spear slot in your hotbar.
+**Features**  
+🗡️ Tap for one lunge, hold or mash for more  
+✋ Works from any item (an empty hand recharges fastest)  
+🛡️ Stops before your spear breaks  
+⌨️ Hold **R** for non-stop lunging  
+⚙️ Settings in Options > Mods
 
-This automates combat input. Check a server's rules before using it in multiplayer.
+**Commands**  
+`/lunge` – start/stop non-stop lunging  
+`/lungeattack` – turn attack-button lunging off/on
+
+**Install**  
+Import `auto_lunge.smod` into Starling, compile it in Options > Mods, and put a Lunge spear in your hotbar.
+
+**Heads up**  
+• While it's on, attack won't hit or break blocks. Use `/lungeattack` to switch back.  
+• Many servers ban this as cheating. Use it only where it's allowed.  
+• Mojang plans to fix attribute swapping, so an update could break it.  
+• Beta: please report bugs!
 
 ## Build
 

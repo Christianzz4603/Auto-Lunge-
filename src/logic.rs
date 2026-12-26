@@ -274,6 +274,32 @@ mod tests {
         assert_eq!(jabs, [0, 6, 12, 18, 24]);
     }
 
+    /// Switching back before the player updates saves the extra tick.
+    #[test]
+    fn swapping_back_on_the_jab_tick_is_one_tick_faster() {
+        let (spear, filler, recharge) = (0, 1, 5);
+        let mut run = Run::start(3, 3, false);
+        let mut ticker = 100;
+        let mut jabs = Vec::new();
+        for tick in 0..21 {
+            match run.next(spear, filler, ticker >= recharge, false) {
+                Step::Jab(slot) => {
+                    run.jabbed_with(slot);
+                    jabs.push(tick);
+                    ticker = 0;
+                    run.waiting_on(filler);
+                }
+                Step::Wait(slot) => {
+                    run.waiting_on(slot);
+                    ticker = 0;
+                }
+                Step::Stay => run.stayed(),
+            }
+            ticker += 1;
+        }
+        assert_eq!(jabs, [0, 5, 10, 15, 20]);
+    }
+
     #[test]
     fn one_press_is_one_lunge() {
         let mut chain = Chain::default();

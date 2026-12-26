@@ -8,8 +8,8 @@ mod logic;
 use logic::{Chain, Run, Slot, Spear, Step};
 use mod_api::{
     ClientHost, ClientSetupContext, ClientSetupEvent, ClientTickPreEvent, Command, Component,
-    DrawContext, Flow, GuiLayerPlacement, Hooks, InteractionAttempt, InteractionKey,
-    InteractionKeyMappingTriggeredEvent, KeyRegistration, ModKeyMappingRef, PlayerRef,
+    DrawContext, Flow, GuiLayerPlacement, Hooks, HostSide, InteractionAttempt, InteractionKey,
+    InteractionKeyMappingTriggeredEvent, KeyRegistration, ModKeyMappingRef, PlayerRef, PlayerTickPreEvent,
     RegisterClientCommandsEvent, RegisterGuiLayersEvent, Registrar, RegistrationContext,
     SettingKey, SettingSpec, SettingValue, Tag, Text,
 };
@@ -66,6 +66,10 @@ struct State {
     tapped: bool,
     /// Our own jab is on its way and must not be cancelled.
     own_jab: bool,
+    /// The game accepted our jab this tick.
+    jab_seen: bool,
+    /// Where to go as soon as the jab is out.
+    swap_back: Option<usize>,
     /// Attack presses belong to the lunge swap, not to the held item.
     intercept: bool,
     hud: Option<(String, bool)>,
@@ -155,9 +159,26 @@ impl State {
         }
     }
 
+    /// Leaves the spear on the same tick as the jab, before the player updates,
+    /// so the recharge starts one tick sooner. Without an accepted jab the next
+    /// tick's `Step::Wait` does it instead.
+    fn swap_after_jab(&mut self, host: &mut dyn ClientHost) {
+        if !std::mem::take(&mut self.jab_seen) {
+            return;
+        }
+        if let (Some(slot), Some(mut run)) = (self.swap_back.take(), self.run)
+            && select(host, slot)
+        {
+            run.waiting_on(slot);
+            self.run = Some(run);
+        }
+    }
+
     fn tick(&mut self, host: &mut dyn ClientHost) {
         self.hud = None;
         self.own_jab = false;
+        self.jab_seen = false;
+        self.swap_back = None;
         self.intercept = false;
         let down = host
             .vanilla_key_mapping("key.attack")
@@ -300,6 +321,7 @@ impl State {
                         chain.jabbed();
                     }
                     self.own_jab = true;
+                    self.swap_back = Some(filler);
                     jab(host);
                 }
             }
@@ -429,10 +451,14 @@ impl Hooks for AutoLunge {
         event: &mut InteractionKeyMappingTriggeredEvent,
     ) -> Flow {
         let mut state = lock(&self.state);
-        if event.key != InteractionKey::Attack || !state.intercept {
+        if event.key != InteractionKey::Attack {
             return Flow::Continue;
         }
         if std::mem::take(&mut state.own_jab) {
+            state.jab_seen = true;
+            return Flow::Continue;
+        }
+        if !state.intercept {
             return Flow::Continue;
         }
         if event.attempt == InteractionAttempt::Press && !state.saw_press {
@@ -440,6 +466,15 @@ impl Hooks for AutoLunge {
         }
         event.swing_hand = false;
         Flow::Cancel
+    }
+
+    fn player_tick_pre(&self, host: HostSide<'_>, event: &mut PlayerTickPreEvent) {
+        let HostSide::Client(host) = host else {
+            return;
+        };
+        if host.local_player() == Some(event.player) {
+            lock(&self.state).swap_after_jab(host);
+        }
     }
 
     fn client_tick_pre(&self, host: &mut dyn ClientHost, _event: &mut ClientTickPreEvent) {

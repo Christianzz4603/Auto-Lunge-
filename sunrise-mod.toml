@@ -1,6 +1,6 @@
 id = "auto_lunge"
 name = "Auto Lunge"
-version = "0.1.0"
+version = "0.1.1"
 description = "Client-side attribute swapping: jabs your Lunge spear from a faster item so it recharges quickly, then swaps back."
 authors = ["Christianzz4603"]
 license = "MIT"
